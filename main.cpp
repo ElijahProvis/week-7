@@ -1,9 +1,9 @@
 #include "mbed.h"
 #include "arm_book_lib.h"
-#include "motor.h"                          // LAB 7 ADDITION
-#include "display.h"                        // LAB 7 ADDITION
+#include "motor.h" 
+#include "display.h"
 
-//=====[Lab 6 - Serial & Sensors]==============================================
+
 
 UnbufferedSerial uartUsb(USBTX, USBRX, 115200);
 
@@ -12,7 +12,6 @@ AnalogIn     lm35(A1);
 AnalogIn     mq2(A2);
 DigitalInOut buzzer(PE_10);
 
-//=====[Lab 7 - Motor Interrupt Hardware]======================================
 
 InterruptIn openBtn(PF_9);
 InterruptIn closeBtn(PF_8);
@@ -32,14 +31,8 @@ void ISR_openLS()  { fl_openLS  = true; }
 void ISR_closeLS() { fl_closeLS = true; }
 void ISR_pir()     { fl_pir     = true; }
 
-//=====[Lab 7 - LCD]===========================================================
-// Uses the display module already in the project (display.h / display.cpp)
-// lcd1 = line 1 (gate/event status), lcd2 = line 2 (alarm status)
-
 char lcd1[21] = "Gate: Closed        ";
 char lcd2[21] = "System Normal       ";
-
-//=====[Lab 6 - Keypad]========================================================
 
 DigitalOut keypadRowPins[4] = {PB_3, PB_5, PC_7, PA_15};
 DigitalIn  keypadColPins[4] = {PB_12, PB_13, PB_15, PC_6};
@@ -61,7 +54,6 @@ char matrixKeypadIndexToCharArray[] = {
     '*','0','#','D'
 };
 
-//=====[Lab 6 - Alarm State]===================================================
 
 bool tempalarm        = false;
 bool gasalarm         = false;
@@ -73,8 +65,6 @@ char alarmCause[64]   = "";
 char codeEntry[5] = "0000";
 int  codeIndex    = 0;
 
-//=====[Lab 6 - Event Log]=====================================================
-
 char evLog0[64] = "";
 char evLog1[64] = "";
 char evLog2[64] = "";
@@ -82,11 +72,8 @@ char evLog3[64] = "";
 char evLog4[64] = "";
 int  numEvents  = 0;
 
-//=====[Lab 6 - Timing]========================================================
 
 int tickCount = 0;
-
-//=====[Function Prototypes]===================================================
 
 void alarmstate();
 void printStatus(float temp, float gas, float pot);
@@ -98,9 +85,7 @@ void matrixKeypadInit();
 char matrixKeypadScan();
 char matrixKeypadUpdate();
 
-void lcdUpdate();                           // LAB 7 ADDITION
-
-//=====[Main]==================================================================
+void lcdUpdate();
 
 int main()
 {
@@ -108,7 +93,6 @@ int main()
     buzzer.input();
     matrixKeypadInit();
 
-    // LAB 7 ADDITION - motor and interrupt setup
     motorControlInit();
     displayInit(DISPLAY_CONNECTION_I2C_PCF8574_IO_EXPANDER);
 
@@ -119,13 +103,13 @@ int main()
     pir.rise(&ISR_pir);
 
     lcdUpdate();
-    // END LAB 7 ADDITION
+
 
     while (true) {
         pause();
         keypadTask();
 
-        // LAB 7 ADDITION - handle interrupt flags in main loop
+
         motorControlUpdate();
 
         if (fl_open) {
@@ -176,12 +160,11 @@ int main()
                 sprintf(alarmCause, "ALARM: intruder detected\r\n");
                 logEvent("PIR: Intruder!");
             }
-            snprintf(lcd1, 21, "Intruder! Closing           ");
-            snprintf(lcd2, 21, "Intruder! Closing   ");
+            snprintf(lcd1, 21, "Intruder! Closing ");
+            snprintf(lcd2, 21, "Intruder! Closing ");
             lcdUpdate();
             uartUsb.write("ISR: PIR triggered\r\n", 20);
         }
-        // END LAB 7 ADDITION
 
         tickCount++;
         if (tickCount >= 50) {
@@ -193,7 +176,6 @@ int main()
     }
 }
 
-//=====[Lab 6 - Alarm State Function]=========================================
 
 void alarmstate()
 {
@@ -217,23 +199,23 @@ void alarmstate()
         if (tempalarm && gasalarm) {
             sprintf(msg, "BOTH: T=%.1fC G=%.0fppm", temp, (gas / 1.1f) * 800.0f);
             sprintf(alarmCause, "Alarm on cause: temperature and gas\r\n");
-            snprintf(lcd1, 21, "ALARM: Temp+Gas     ");  // LAB 7 ADDITION
-            snprintf(lcd2, 21, "Enter Code     "); // LAB 7 ADDITION
+            snprintf(lcd1, 21, "ALARM: Temp+Gas     "); 
+            snprintf(lcd2, 21, "Enter Code     "); 
         }
         if (tempalarm && !gasalarm) {
             sprintf(msg, "TEMP: %.1fC > %.1fC", temp, templimit);
             sprintf(alarmCause, "Alarm on cause: temperature\r\n");
-            snprintf(lcd1, 21, "ALARM: Temp Hi!     "); // LAB 7 ADDITION
-            snprintf(lcd2, 21, "Enter Code   "); // LAB 7 ADDITION
+            snprintf(lcd1, 21, "ALARM: Temp Hi!     "); 
+            snprintf(lcd2, 21, "Enter Code   "); 
         }
         if (gasalarm && !tempalarm) {
             sprintf(msg, "GAS: %.0fppm > %.0fppm", (gas / 1.1f) * 800.0f, (gaslimit / 0.55f) * 800.0f);
             sprintf(alarmCause, "Alarm on cause: gas\r\n");
-            snprintf(lcd1, 21, "ALARM: Gas Det!     "); // LAB 7 ADDITION
-            snprintf(lcd2, 21, "Enter Code     "); // LAB 7 ADDITION
+            snprintf(lcd1, 21, "ALARM: Gas Det!     ");
+            snprintf(lcd2, 21, "Enter Code     ");
         }
         logEvent(msg);
-        lcdUpdate();                              // LAB 7 ADDITION
+        lcdUpdate();
     }
 
     if (alarmOn) {
@@ -252,8 +234,6 @@ void alarmstate()
     }
 }
 
-//=====[Lab 6 - Print Status]=================================================
-
 void printStatus(float temp, float gas, float pot)
 {
     char str[200];
@@ -265,7 +245,6 @@ void printStatus(float temp, float gas, float pot)
     uartUsb.write(str, strlen(str));
 }
 
-//=====[Lab 6 - Pause]========================================================
 
 void pause()
 {
@@ -278,8 +257,6 @@ void pause()
     }
 }
 
-//=====[Lab 6 - Keypad Task]==================================================
-
 void keypadTask()
 {
     char key = matrixKeypadUpdate();
@@ -289,8 +266,6 @@ void keypadTask()
         printEventLog();
         return;
     }
-
-    // LAB 7 ADDITION - motor control keys (A=open, B=close, D=stop)
     if (!alarmOn) {
         if (key == 'A') {
             motorDirectionWrite(DIRECTION_1);
@@ -317,7 +292,6 @@ void keypadTask()
             return;
         }
     }
-    // END LAB 7 ADDITION
 
     if (alarmOn) {
         codeEntry[codeIndex] = key;
@@ -333,22 +307,21 @@ void keypadTask()
                 alarmDeactivated = true;
                 alarmCause[0]    = '\0';
                 buzzer.input();
-                snprintf(lcd1, 21, "Code Correct!       "); // LAB 7 ADDITION
-                snprintf(lcd2, 21, "Alarm Off           "); // LAB 7 ADDITION
-                lcdUpdate();                        // LAB 7 ADDITION
+                snprintf(lcd1, 21, "Code Correct!       "); 
+                snprintf(lcd2, 21, "Alarm Off           "); 
+                lcdUpdate();
             } else {
                 uartUsb.write("Wrong code. Try again.\r\n",
                     strlen("Wrong code. Try again.\r\n"));
-                snprintf(lcd1, 21, "Wrong Code!         "); // LAB 7 ADDITION
-                snprintf(lcd2, 21, "Try Again           "); // LAB 7 ADDITION
-                lcdUpdate();                        // LAB 7 ADDITION
+                snprintf(lcd1, 21, "Wrong Code!         ");
+                snprintf(lcd2, 21, "Try Again           "); 
+                lcdUpdate();                      
             }
             codeIndex = 0;
         }
     }
 }
 
-//=====[Lab 6 - Event Log]====================================================
 
 void logEvent(const char* msg)
 {
@@ -372,7 +345,6 @@ void printEventLog()
     uartUsb.write("-----------------\r\n\r\n", strlen("-----------------\r\n\r\n"));
 }
 
-//=====[Lab 6 - Keypad Driver]================================================
 
 void matrixKeypadInit()
 {
@@ -442,8 +414,6 @@ char matrixKeypadUpdate()
     return keyReleased;
 }
 
-//=====[Lab 7 - LCD Update]===================================================
-// Writes lcd1 and lcd2 strings to the display using the project display module
 
 void lcdUpdate()
 {
